@@ -497,9 +497,9 @@ input[type=range]::-moz-range-progress{height:14px;background:var(--r-thumb)}
     <div class="bulbs"></div>
     <div class="bulbs b2"></div>
     <h1 class="title"><span class="spark">🎤</span><span class="grad">화음 노래방</span></h1>
-    <p class="tagline">셀카로 대두 만들고 → 번갈아 화음 녹음하고 → 병맛 실사풍 MV로 폭발! 🎄</p>
+    <p class="tagline">셀카로 아바타 만들고 → 번갈아 화음 녹음하고 → 병맛 실사풍 MV로 폭발! 🎄</p>
     <div class="howto">
-      <span><b>1</b> 셀카 대두</span>
+      <span><b>1</b> 셀카 아바타</span>
       <span><b>2</b> 꾹 눌러 녹음</span>
       <span><b>3</b> 병맛 MV</span>
     </div>
@@ -635,8 +635,8 @@ input[type=range]::-moz-range-progress{height:14px;background:var(--r-thumb)}
     <button class="back" id="btnSelfieBack">← 처음으로</button>
     <span class="step-pill">STEP 1 / 3</span>
   </div>
-  <h2 class="sec-title">셀카 대두 만들기</h2>
-  <p class="sec-sub">각자 얼굴 사진을 넣어 주세요. 얼굴을 크게 잘라서 나중에 <b class="em-gold">대두</b>로 MV에 등장시켜요!</p>
+  <h2 class="sec-title">셀카 아바타 만들기</h2>
+  <p class="sec-sub">각자 얼굴 사진을 넣어 주세요. 얼굴을 크게 잘라서 나중에 <b class="em-gold">아바타</b>로 MV에 등장시켜요!</p>
   <div class="pgrid" id="selfieCards"></div>
   <div class="note-box" style="margin-top:14px">
     <span class="ic">💡</span>
@@ -704,7 +704,7 @@ input[type=range]::-moz-range-progress{height:14px;background:var(--r-thumb)}
     <span class="step-pill">STEP 3 / 3</span>
   </div>
   <div class="mv-head" style="margin-bottom:8px">
-    <div class="t">🎄 병맛 대두 화음 MV</div>
+    <div class="t">🎄 병맛 아바타 화음 MV</div>
     <div class="mv-status" id="mvStatus"><span class="dot"></span><span id="mvStatusText">대기 중</span></div>
   </div>
 
@@ -1513,7 +1513,7 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     im.onload = () => {
       setPlayerSource(pid, downscaleSource(im, 900), false);
       URL.revokeObjectURL(url);
-      toast('📸 ' + P[pid].name + ' 대두 등록 완료!');
+      toast('📸 ' + P[pid].name + ' 아바타 등록 완료!');
     };
     im.onerror = () => { URL.revokeObjectURL(url); toast('사진을 읽지 못했어요 😢'); };
     im.src = url;
@@ -2168,7 +2168,7 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     x.drawImage(v, (vw - s) / 2, (vh - s) / 2, s, s, 0, 0, 600, 600);
     setPlayerSource(state.camPid, c, false);
     closeCamera();
-    toast('📸 찰칵! ' + P[state.camPid].name + ' 대두 완성!');
+    toast('📸 찰칵! ' + P[state.camPid].name + ' 아바타 완성!');
   }
 
   /* ======================================================================
@@ -3722,7 +3722,7 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
         if (!blob) { toast('화면 캡처에 실패했어요 😢'); return; }
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url; a.download = '대두-화음-MV-' + Date.now() + '.png';
+        a.href = url; a.download = '아바타-화음-MV-' + Date.now() + '.png';
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 5000);
         toast('📸 영상 화면 저장 완료! 다운로드 폴더를 확인해!');
