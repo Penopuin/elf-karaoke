@@ -443,16 +443,9 @@ h2.sec-title{font-size:clamp(24px,7vw,34px);font-weight:900;letter-spacing:-.5px
   <div class="rec-info" id="recInfo"></div>
 
   <div class="guide-box">
-    <div class="guide-mode" role="group" aria-label="가이드 음 종류">
-      <span class="lm">가이드 음</span>
-      <div class="seg">
-        <button type="button" class="seg-btn on" id="gModeVoice">🎤 목소리 가이드</button>
-        <button type="button" class="seg-btn" id="gModePitch">🎹 음정 가이드</button>
-      </div>
-    </div>
     <label class="toggle-row" style="margin:0">
       <input type="checkbox" id="guideToggle" checked>
-      <span>🎧 녹음할 때 가이드 음도 같이 듣기 <span class="muted">(이어폰 끼면 깔끔해요)</span></span>
+      <span>🎧 녹음할 때 실제 노래 가이드도 같이 듣기 <span class="muted">(이어폰 끼면 깔끔해요)</span></span>
     </label>
   </div>
 
@@ -792,7 +785,7 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     songIdx: 0, song: SONGS[0], screen: 'lobby',
     clips: [null, null, null, null],   // per-phrase recorded AudioBuffer {buffer, offset, src}
     camPid: 0, camStream: null,
-    guideMode: 'voice',                // 'voice' = real singing reference, 'pitch' = synth melody guide
+    guideMode: 'voice',                // real singing reference only
     mvMode: 'song',                    // 'song' = 실제 노래 + 자막 (single-clock 24s track), 'mix' = 내 녹음 화음 믹스 (synth backing + clips)
     syncNudge: 0                       // subtitle sync offset in seconds (+ = subtitles later), persisted in localStorage
   };
@@ -2136,36 +2129,25 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     const bus = ctx.createGain(); bus.gain.value = 0.95; bus.connect(A.master);
     PV.btn = $('btnGuide' + i); PV.btnText = PV.btn.textContent; PV.btn.classList.add('playing');
     $('qcard' + i).classList.add('playing');
-    // real singing reference (default) — "목소리 가이드"
-    if (state.guideMode === 'voice') {
-      const vs = vocalLineSlice(song, i);
-      if (vs) {
-        const src = ctx.createBufferSource(); src.buffer = vs.buf;
-        const g = ctx.createGain();
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.linearRampToValueAtTime(1.0, t + 0.03);
-        g.gain.setValueAtTime(1.0, t + Math.max(0.06, vs.dur - 0.06));
-        g.gain.linearRampToValueAtTime(0.0001, t + vs.dur);
-        src.connect(g); g.connect(bus);
-        src.start(t, vs.start, vs.dur + 0.02);
-        PV.sources = [src]; PV.bus = bus; PV.i = i;
-        PV.btn.textContent = '⏹ 노래 듣는 중…';
-        // real-song syllable rhythm differs from the synth notes: stretch the line's beat span
-        // uniformly across the actual sung duration so the highlight follows the heard line.
-        startHighlight(i, () => (ctx.currentTime - t) / vs.dur * ph.beats);
-        PV.timer = setTimeout(() => { if (PV.i === i) stopPreviews(); }, (vs.dur + 0.2) * 1000);
-        return;
-      }
+    // real singing reference ONLY — "목소리 가이드"
+    const vs = vocalLineSlice(song, i);
+    if (vs) {
+      const src = ctx.createBufferSource(); src.buffer = vs.buf;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(1.0, t + 0.03);
+      g.gain.setValueAtTime(1.0, t + Math.max(0.06, vs.dur - 0.06));
+      g.gain.linearRampToValueAtTime(0.0001, t + vs.dur);
+      src.connect(g); g.connect(bus);
+      src.start(t, vs.start, vs.dur + 0.02);
+      PV.sources = [src]; PV.bus = bus; PV.i = i;
+      PV.btn.textContent = '⏹ 노래 듣는 중…';
+      startHighlight(i, () => (ctx.currentTime - t) / vs.dur * ph.beats);
+      PV.timer = setTimeout(() => { if (PV.i === i) stopPreviews(); }, (vs.dur + 0.2) * 1000);
+      return;
     }
-    // pitch guide (synth melody notes + backing)
-    const bs = ctx.createBufferSource(); bs.buffer = R.backing; bs.connect(bus);
-    bs.start(t, ph.start * spb, ph.beats * spb + 0.12);
-    const gs = ctx.createBufferSource(); const gg = ctx.createGain(); gg.gain.value = 0.82;
-    gs.buffer = R.parts[i][ownerPart]; gs.connect(gg); gg.connect(bus); gs.start(t);
-    PV.sources = [bs, gs]; PV.bus = bus; PV.i = i;
-    PV.btn.textContent = '⏹ 듣는 중…';
-    startHighlight(i, () => (ctx.currentTime - t) / spb);
-    PV.timer = setTimeout(() => { if (PV.i === i) stopPreviews(); }, (ph.beats * spb + 0.35) * 1000);
+    toast('실제 노래 가이드를 불러오지 못했어요 😢');
+    stopPreviews();
   }
 
   async function playRecorded(i) {
@@ -2308,13 +2290,7 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     if (h) h.classList.toggle('on', Rec.mode === 'hold');
     if (t) t.classList.toggle('on', Rec.mode === 'tap');
   }
-  function setGuideMode(m) {
-    state.guideMode = (m === 'pitch') ? 'pitch' : 'voice';
-    const v = $('gModeVoice'), p = $('gModePitch');
-    if (v) v.classList.toggle('on', state.guideMode === 'voice');
-    if (p) p.classList.toggle('on', state.guideMode === 'pitch');
-    toast(state.guideMode === 'voice' ? '🎤 실제 노래 목소리 가이드로 들려요!' : '🎹 음정 가이드(합성 멜로디)로 들려요!', 1800);
-  }
+  function setGuideMode() { state.guideMode = 'voice'; }
   function updateMicPanel() {
     const st = $('micStatus'), btn = $('btnMicWarm');
     if (!st || !btn) return;
@@ -2496,27 +2472,38 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
       Rec.micSrc.connect(Rec.analyser);
     } catch (e) { Rec.analyser = null; }
 
+    const vs = vocalLineSlice(song, i);
     const leadInBeats = 2, leadInSec = leadInBeats * spb;
     const cueAt = ctx.currentTime + 0.05;
     rec.__startCtx = ctx.currentTime;
     Rec.cueAt = cueAt + leadInSec;          // ctx time when the phrase starts
     Rec.clipOffset = Rec.cueAt - rec.__startCtx;
     rec.__clipOffset = Rec.clipOffset;
-    const phraseDur = ph.beats * spb;
-    Rec.totalSec = Rec.clipOffset + phraseDur + 0.2;
+    const phraseDur = vs ? vs.dur : ph.beats * spb;
+    Rec.totalSec = Rec.clipOffset + phraseDur + 0.25;
     Rec.perfStart = performance.now(); Rec.recStartCtxT = rec.__startCtx;
 
     // count-in ticks
     for (let k = 0; k < leadInBeats; k++) beep(ctx, A.master, cueAt + k * spb, k === 0 ? 880 : 1175, 0.05, 0.22);
-    // backing + guide cue
+    // guide cue — EXACT same real vocal slice as playGuide(i) so melody/key/tempo match 100%!
     const bus = ctx.createGain(); bus.gain.value = 0.92; bus.connect(A.master);
-    const bs = ctx.createBufferSource(); bs.buffer = R.backing; bs.connect(bus);
-    bs.start(Rec.cueAt, ph.start * spb, phraseDur + 0.35);
-    const nodes = [bs];
+    const nodes = [];
     if ($('guideToggle').checked) {
-      const gs = ctx.createBufferSource(); const gg = ctx.createGain(); gg.gain.value = 0.55;
-      gs.buffer = R.parts[i][ph.owner === 0 ? 'melody' : 'harmony']; gs.connect(gg); gg.connect(bus); gs.start(Rec.cueAt);
-      nodes.push(gs);
+      if (vs) {
+        const gs = ctx.createBufferSource(); gs.buffer = vs.buf;
+        const gg = ctx.createGain();
+        gg.gain.setValueAtTime(0.0001, Rec.cueAt);
+        gg.gain.linearRampToValueAtTime(0.85, Rec.cueAt + 0.03);
+        gg.gain.setValueAtTime(0.85, Rec.cueAt + Math.max(0.06, vs.dur - 0.06));
+        gg.gain.linearRampToValueAtTime(0.0001, Rec.cueAt + vs.dur);
+        gs.connect(gg); gg.connect(bus);
+        gs.start(Rec.cueAt, vs.start, vs.dur + 0.02);
+        nodes.push(gs);
+      } else {
+        const bs = ctx.createBufferSource(); bs.buffer = R.backing; bs.connect(bus);
+        bs.start(Rec.cueAt, ph.start * spb, phraseDur + 0.35);
+        nodes.push(bs);
+      }
     }
     Rec.cueBus = bus; Rec.cueNodes = nodes;
 
@@ -2525,7 +2512,9 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     rb.textContent = Rec.mode === 'tap' ? '⏹ 멈추고 저장' : '● 녹음 중! 손 떼지 마세요';
     const card = $('qcard' + i); card.classList.add('playing');
     $('recHud').classList.add('show');
-    startHighlight(i, () => (ctx.currentTime - Rec.cueAt) / spb);
+    startHighlight(i, vs
+      ? () => (ctx.currentTime - Rec.cueAt) / vs.dur * ph.beats
+      : () => (ctx.currentTime - Rec.cueAt) / spb);
     Rec.autoStop = setTimeout(() => { if (Rec.active) stopRecord(); }, (Rec.totalSec + 0.15) * 1000);
   }
 
@@ -3420,8 +3409,9 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     });
     $('modeHold').addEventListener('click', () => setRecMode('hold'));
     $('modeTap').addEventListener('click', () => setRecMode('tap'));
-    $('gModeVoice').addEventListener('click', () => setGuideMode('voice'));
-    $('gModePitch').addEventListener('click', () => setGuideMode('pitch'));
+    const gmv = $('gModeVoice'), gmp = $('gModePitch');
+    if (gmv) gmv.addEventListener('click', () => setGuideMode('voice'));
+    if (gmp) gmp.addEventListener('click', () => setGuideMode('pitch'));
 
     // mv
     $('btnMvBack').addEventListener('click', () => go('record'));
