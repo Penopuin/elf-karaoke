@@ -2191,15 +2191,10 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     updateMicPanel();
     const diag = updateMicDiag();
     ensureSong(song).catch((err) => toast('반주 준비 실패: ' + err.message));
-    // secure origins (https / localhost): auto-request the mic permission right on entering STEP 2
-    // so the browser's "마이크를 허용하시겠습니까?" popup shows before the user ever holds the record button
-    if (!diag.blocked && !isMicReady() && Rec.micState !== 'requesting') {
-      warmMic().then(() => {
-        if (state.screen === 'record') toast('🎤 마이크 준비 완료! 이제 버튼을 누르면 바로 녹음돼요', 2800);
-      }).catch(() => {
-        if (state.screen === 'record') toast('🎤 마이크 권한을 허용해 주세요 (또는 오디오 파일 올리기)', 3200);
-      });
-    }
+    // Do NOT keep a getUserMedia audio track open while the user is just browsing lyrics:
+    // Android Chrome switches the hardware volume rocker to Voice Call volume whenever one is live.
+    // The mic is opened only while actually recording (and released right after).
+    if (!diag.blocked) syncMicPermission();
   }
 
   function phraseTokens(ph, part) {
@@ -2504,6 +2499,7 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
 
   async function playGuide(i) {
     if (Rec.active || Rec.pending) return;
+    if (Rec.stream || Rec._micReq) releaseMic(); // guide playback must not hold the mic (keeps volume button in Media mode)
     if (PV.i === i) { stopPreviews(); return; }
     stopPreviews();
     const ctx = getCtx(); resumeCtx(ctx);
@@ -2563,6 +2559,7 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
 
   async function playRecorded(i) {
     if (Rec.active || Rec.pending) return;
+    if (Rec.stream || Rec._micReq) releaseMic();
     const clip = state.clips[state.track || 0][i]; if (!clip) return;
     if (PV.i === i) { stopPreviews(); return; }
     stopPreviews();
@@ -2591,7 +2588,7 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     active: false, pending: false, phraseIdx: -1, track: 0, recorder: null, chunks: [],
     stream: null, micSrc: null, analyser: null, cueNodes: [], cueBus: null,
     cueAt: 0, sliceAt: 0, clipOffset: 0, clipPre: 0, totalSec: 0, perfStart: 0, autoStop: 0, levels: new Array(28).fill(0), recStartCtxT: 0,
-    mode: 'hold', holding: false, micState: 'idle', micErr: null, micLabel: '', _micReq: null, skipNext: false
+    mode: 'hold', holding: false, micState: 'idle', micErr: null, micLabel: '', _micReq: null, skipNext: false, micGranted: false
   };
   function currentMicTrack() {
     if (!Rec.stream) return null;
@@ -2604,8 +2601,10 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
       e.name = (window.isSecureContext === false) ? 'InsecureContext' : 'NotSupportedError';
       throw e;
     }
+    // Raw media-friendly capture first (no AEC/NS/AGC): processed voice capture makes Android Chrome
+    // treat the stream as a call (Voice Call volume). Fall back to plain {audio:true} if rejected.
     const tries = [
-      { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } },
+      { audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } },
       { audio: true }
     ];
     let lastErr = null;
@@ -2625,21 +2624,33 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     if (Rec._micReq) return Rec._micReq;
     Rec.micState = 'requesting'; Rec.micErr = null;
     updateMicPanel();
-    Rec._micReq = (async () => {
+    let cancelled = false;
+    const req = (async () => {
       const s = await requestMicStream();
+      if (Rec._micReq !== req) {
+        // released while the permission popup was open — drop the late stream so the
+        // hardware volume rocker goes back to Media mode
+        cancelled = true;
+        try { s.getTracks().forEach((t) => { try { t.stop(); } catch (e) {} }); } catch (e) {}
+        const ce = new Error('mic request cancelled'); ce.name = 'AbortError';
+        throw ce;
+      }
       Rec.stream = s;
+      Rec.micGranted = true;
       const tr = s.getAudioTracks()[0];
       Rec.micLabel = (tr && tr.label) || '마이크';
-      if (tr && tr.addEventListener) tr.addEventListener('ended', () => { Rec.stream = null; Rec.micState = 'idle'; updateMicPanel(); });
+      if (tr && tr.addEventListener) tr.addEventListener('ended', () => { Rec.stream = null; Rec.micState = Rec.micGranted ? 'granted' : 'idle'; updateMicPanel(); });
       Rec.micState = 'ready';
       return s;
     })();
+    Rec._micReq = req;
     try {
-      const s = await Rec._micReq;
+      const s = await req;
       Rec._micReq = null;
       updateMicPanel();
       return s;
     } catch (err) {
+      if (cancelled) throw err;
       Rec._micReq = null;
       Rec.micState = 'error'; Rec.micErr = err;
       updateMicPanel(); updateMicDiag();
@@ -2652,7 +2663,20 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     Rec.stream = null; Rec.micLabel = '';
     if (Rec.micSrc) { try { Rec.micSrc.disconnect(); } catch (e) {} Rec.micSrc = null; }
     Rec.analyser = null;
-    Rec.micState = 'idle'; Rec.micErr = null;
+    Rec.micState = Rec.micGranted ? 'granted' : 'idle'; Rec.micErr = null;
+    updateMicPanel();
+  }
+  function syncMicPermission() {
+    if (!navigator.permissions || !navigator.permissions.query) { updateMicPanel(); return; }
+    try {
+      navigator.permissions.query({ name: 'microphone' }).then((st) => {
+        if (st.state === 'granted') {
+          Rec.micGranted = true;
+          if (!isMicReady() && Rec.micState !== 'requesting' && Rec.micState !== 'error') Rec.micState = 'granted';
+        }
+        updateMicPanel();
+      }).catch(() => { updateMicPanel(); });
+    } catch (e) { updateMicPanel(); }
   }
   function micErrMsg(err) {
     const name = (err && err.name) ? err.name : '';
@@ -2719,6 +2743,10 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
       st.classList.add('ok');
       st.textContent = '마이크 준비 완료';
       btn.textContent = '연결됨';
+    } else if (Rec.micState === 'granted') {
+      st.classList.add('ok');
+      st.textContent = '마이크 준비 완료 · 녹음할 때 자동 연결';
+      btn.textContent = '마이크 테스트';
     } else if (Rec.micState === 'requesting') {
       st.classList.add('wait');
       st.textContent = '마이크 권한 확인 중… "허용"을 눌러 주세요';
@@ -2728,7 +2756,7 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
       st.textContent = '마이크를 열지 못했어요 (' + ((Rec.micErr && Rec.micErr.name) || 'Error') + ')';
       btn.textContent = '다시 요청';
     } else {
-      st.textContent = '마이크 연결 전';
+      st.textContent = '마이크 연결 전 · 녹음할 때 자동 연결';
       btn.textContent = '마이크 허용';
     }
   }
@@ -2776,13 +2804,15 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
       Rec.holding = false;
       if (rb) rb.classList.remove('rec');
       refreshPhraseCard(i);
+      if (err && err.name === 'AbortError') { updateMicPanel(); return; }
       showPhraseErr(i, micErrMsg(err));
       return;
     }
-    if (!Rec.pending || Rec.phraseIdx !== i) { refreshPhraseCard(i); return; }
+    if (!Rec.pending || Rec.phraseIdx !== i) { releaseMic(); refreshPhraseCard(i); return; }
     if (!Rec.holding) {
       // the finger lifted while the permission popup was showing
       Rec.pending = false;
+      releaseMic();
       if (rb) rb.classList.remove('rec');
       refreshPhraseCard(i);
       toast('🎤 마이크 준비 완료! 이제 버튼을 꾹 누르면 바로 녹음돼요.', 3200);
@@ -2791,8 +2821,10 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     try { await beginRecord(i); }
     catch (err) {
       Rec.pending = false; Rec.active = false; Rec.holding = false;
+      releaseMic();
       if (rb) rb.classList.remove('rec');
       refreshPhraseCard(i); stopHud();
+      if (err && err.name === 'AbortError') return;
       showPhraseErr(i, '녹음을 시작하지 못했어요: ' + esc(err && err.name ? err.name + ' · ' + err.message : String(err)));
     }
   }
@@ -2810,15 +2842,18 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
       if (Rec.phraseIdx === i) Rec.pending = false;
       if (rb) rb.classList.remove('rec');
       refreshPhraseCard(i);
+      if (err && err.name === 'AbortError') { updateMicPanel(); return; }
       showPhraseErr(i, micErrMsg(err));
       return;
     }
-    if (!Rec.pending || Rec.phraseIdx !== i) { refreshPhraseCard(i); return; }
+    if (!Rec.pending || Rec.phraseIdx !== i) { releaseMic(); refreshPhraseCard(i); return; }
     try { await beginRecord(i); }
     catch (err) {
       Rec.pending = false; Rec.active = false;
+      releaseMic();
       if (rb) rb.classList.remove('rec');
       refreshPhraseCard(i); stopHud();
+      if (err && err.name === 'AbortError') return;
       showPhraseErr(i, '녹음을 시작하지 못했어요: ' + esc(err && err.name ? err.name + ' · ' + err.message : String(err)));
     }
   }
@@ -2841,7 +2876,7 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
       showPhraseErr(i, micErrMsg(err));
       return;
     }
-    if (!Rec.pending || Rec.phraseIdx !== i) { refreshPhraseCard(i); return; }
+    if (!Rec.pending || Rec.phraseIdx !== i) { releaseMic(); refreshPhraseCard(i); return; }
     if (!stream || !currentMicTrack()) {
       Rec.pending = false; refreshPhraseCard(i);
       showPhraseErr(i, micErrMsg({ name: 'NotFoundError' }));
@@ -2853,7 +2888,7 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
 
     let rec;
     try { rec = makeRecorder(stream); }
-    catch (err) { Rec.active = false; refreshPhraseCard(i); throw err; }
+    catch (err) { Rec.active = false; releaseMic(); refreshPhraseCard(i); throw err; }
     Rec.recorder = rec; Rec.chunks = [];
     rec.__clipOffset = 0; rec.__track = track; rec.__clipPre = 0;
     rec.ondataavailable = (e) => { if (e.data && e.data.size) Rec.chunks.push(e.data); };
@@ -2864,14 +2899,19 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
       try { Rec.cueNodes.forEach((s) => { try { s.stop(); } catch (e) {} }); } catch (e) {}
       Rec.cueNodes = [];
       if (Rec.cueBus) { try { Rec.cueBus.disconnect(); } catch (e) {} Rec.cueBus = null; }
+      releaseMic();
       refreshPhraseCard(i);
       showPhraseErr(i, '녹음 중 오류가 났어요 <code>' + esc(er.name || 'Error') + '</code>. 한 번 더 시도하거나 <b>오디오 파일 올리기</b>를 써 주세요.');
     };
-    rec.onstop = () => finishRecord(i, rec.__clipOffset, rec.__track, rec.__clipPre);
+    rec.onstop = () => {
+      // release here (not in stopRecord) so MediaRecorder can flush its last chunk first
+      if (Rec.recorder === rec) releaseMic();
+      finishRecord(i, rec.__clipOffset, rec.__track, rec.__clipPre);
+    };
     try { rec.start(120); }
     catch (e) {
       try { rec.start(); }
-      catch (e2) { Rec.active = false; refreshPhraseCard(i); throw e2; }
+      catch (e2) { Rec.active = false; releaseMic(); refreshPhraseCard(i); throw e2; }
     }
 
     // live input meter
@@ -2958,7 +2998,7 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     const card = $('qcard' + i); if (card) card.classList.remove('playing');
     const rb = $('btnRec' + i);
     if (rb) { rb.classList.remove('rec'); rb.textContent = '⏳ 저장하는 중…'; }
-    try { if (Rec.recorder && Rec.recorder.state !== 'inactive') Rec.recorder.stop(); else { refreshPhraseCard(i); } } catch (e) { refreshPhraseCard(i); }
+    try { if (Rec.recorder && Rec.recorder.state !== 'inactive') Rec.recorder.stop(); else { releaseMic(); refreshPhraseCard(i); } } catch (e) { releaseMic(); refreshPhraseCard(i); }
   }
   function cancelRecord() {
     Rec.holding = false;
@@ -2976,6 +3016,9 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     const off = (clipOffset == null) ? Rec.clipOffset : clipOffset;
     const pre = (clipPre == null) ? (Rec.clipPre || 0) : clipPre;
     const chunks = Rec.chunks; Rec.chunks = [];
+    // Recording finished → close the mic track right away so Android Chrome returns the
+    // hardware volume rocker to Media mode (the stream is only needed while recording).
+    releaseMic();
     if (Rec.skipNext) { Rec.skipNext = false; refreshPhraseCard(i); return; }
     try {
       const type = (Rec.recorder && Rec.recorder.mimeType) || 'audio/webm';
@@ -3843,11 +3886,15 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     if (partDots) partDots.addEventListener('click', (ev) => { const b = ev.target.closest('.pdot'); if (b) setStep(+b.dataset.s); });
     $('btnMicWarm').addEventListener('click', async () => {
       const ctx = getCtx(); resumeCtx(ctx);
-      if (isMicReady()) { toast('🎤 마이크는 이미 연결돼 있어요!'); return; }
+      if (Rec._micReq) return;
       try {
         await warmMic();
-        toast('🎤 마이크 준비 완료! 이제 녹음할 수 있어요', 2600);
+        Rec.micGranted = true;
+        // test only: close the track immediately so the hardware volume rocker stays in Media mode
+        releaseMic();
+        toast('🎤 마이크 준비 완료! 녹음할 때 자동으로 연결돼요', 2600);
       } catch (err) {
+        if (err && err.name === 'AbortError') { toast('🎤 마이크 연결이 취소됐어요', 2200); return; }
         toast('마이크를 열지 못했어요: ' + ((err && err.name) || 'Error'), 3000);
       }
     });
