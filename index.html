@@ -2634,11 +2634,11 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
 
     const vs = vocalLineSlice(song, i);
     const ms = mrLineSlice(song, i);
-    // Instant start! No 1-second beep wait so the MR plays the moment you press Record.
-    const leadInBeats = 0;
-    const cueAt = ctx.currentTime + 0.04;
+    // Restored 2-beat count-in lead-in (~1s) before the MR starts
+    const leadInBeats = 2, leadInSec = leadInBeats * spb;
+    const cueAt = ctx.currentTime + 0.05;
     rec.__startCtx = ctx.currentTime;
-    Rec.cueAt = cueAt;
+    Rec.cueAt = cueAt + leadInSec;
     Rec.clipOffset = Rec.cueAt - rec.__startCtx;
     rec.__clipOffset = Rec.clipOffset;
     const activeCue = ms || vs;
@@ -2646,7 +2646,9 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     Rec.totalSec = Rec.clipOffset + phraseDur + 0.25;
     Rec.perfStart = performance.now(); Rec.recStartCtxT = rec.__startCtx;
 
-    // MR cue — SAME melody/key/tempo as playGuide(i), with center vocal + stereo vocal formants attenuated!
+    // count-in ticks
+    for (let k = 0; k < leadInBeats; k++) beep(ctx, A.master, cueAt + k * spb, k === 0 ? 880 : 1175, 0.05, 0.22);
+    // MR cue — AI-separated instrumental track (Music 100% / Vocal 0%)
     const bus = ctx.createGain(); bus.gain.value = 0.92; bus.connect(A.master);
     const nodes = [];
     if ($('guideToggle').checked) {
