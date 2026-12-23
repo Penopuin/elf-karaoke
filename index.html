@@ -367,17 +367,7 @@ input[type=range]::-moz-range-progress{height:14px;background:var(--r-thumb)}
 .chip.p1{background:var(--red-soft);border-color:#7a2a35;color:var(--red-ink)}
 .chip.p2{background:var(--green-soft);border-color:#2c5a45;color:var(--green-ink)}
 
-.mic-panel{background:var(--card);border:3px solid var(--frame);border-radius:0;padding:9px 11px;box-shadow:3px 3px 0 var(--shadow);display:grid;gap:8px;margin-bottom:8px}
-.mic-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.mic-dot{width:10px;height:10px;border-radius:0;background:#4a5d85;border:2px solid #0a1226;flex:0 0 auto}
-.mic-panel:has(.mic-status.ok) .mic-dot{background:#2fbf83}
-.mic-panel:has(.mic-status.wait) .mic-dot{background:#e0a94a}
-.mic-panel:has(.mic-status.err) .mic-dot{background:var(--red)}
-.mic-status{flex:1;min-width:0;font-size:12px;font-weight:700;color:var(--sub);line-height:1.3}
-.mic-status.ok{color:var(--green-ink)}
-.mic-status.err{color:var(--red-ink)}
-.mic-status.wait{color:var(--amber)}
-.mic-top .btn.sm{flex:0 0 auto;padding:6px 10px;font-size:12px;min-height:32px;box-shadow:0 2px 0 var(--shadow);transform:none}
+.mic-panel{background:var(--card);border:3px solid var(--frame);border-radius:0;padding:8px 10px;box-shadow:3px 3px 0 var(--shadow);display:grid;gap:0;margin-bottom:8px}
 .mic-mode{display:flex;align-items:center;gap:8px;min-width:0}
 .mic-mode .lm{font-size:11.5px;font-weight:700;color:var(--gold-hi);flex:0 0 auto}
 
@@ -434,10 +424,18 @@ input[type=range]::-moz-range-progress{height:14px;background:var(--r-thumb)}
 .pitch{position:relative;height:76px;background-color:var(--bg-deep);background-image:repeating-linear-gradient(0deg,rgba(255,246,224,.035) 0 2px,transparent 2px 4px);border:3px solid var(--frame-dim);border-radius:0;margin-bottom:8px;overflow:hidden;box-shadow:inset 0 0 0 2px #050912}
 .pitch .gl{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,246,224,.08)}
 .pitch .gl.beat4{background:rgba(255,246,224,.22)}
-.pitch .note{position:absolute;height:18px;border-radius:0;background:var(--acc);border:2px solid #ffc4c8;color:#fff;font-size:10px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;transition:transform .08s steps(1),opacity .08s steps(1);box-shadow:2px 2px 0 var(--shadow)}
+.pitch .note{position:absolute;height:18px;min-width:16px;border-radius:0;background:var(--acc);border:2px solid #ffc4c8;color:#fff;font-size:10px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;transition:transform .08s steps(1),opacity .08s steps(1);box-shadow:2px 2px 0 var(--shadow)}
 .qcard.owner1 .pitch .note{border-color:#c9ffe2}
 .pitch .note.on{opacity:1;transform:translateY(-1px);box-shadow:0 0 0 2px #fff6e0,2px 2px 0 var(--shadow);z-index:2}
 .pitch .axis{position:absolute;left:8px;right:8px;bottom:3px;display:flex;justify-content:space-between;font-size:9.5px;font-weight:700;color:var(--muted);pointer-events:none}
+/* recording / playback timing playhead — bright cyan pixel line sweeping 0 → 8비트 */
+.pitch .playhead{position:absolute;top:0;bottom:0;left:8px;width:3px;transform:translateX(-50%);background:#4ef0d6;box-shadow:0 0 0 1px #04161c,0 0 8px rgba(78,240,214,.85),2px 0 0 rgba(78,240,214,.3);z-index:6;pointer-events:none;opacity:0}
+.pitch .playhead::before{content:"";position:absolute;left:50%;top:0;width:9px;height:7px;transform:translateX(-50%);background:#eafffb;border:1px solid #04161c;box-shadow:0 0 6px rgba(78,240,214,.9)}
+.pitch .playhead.show{opacity:1}
+.pitch .playhead.lead{animation:phLeadPulse .44s steps(1) infinite alternate}
+@keyframes phLeadPulse{from{opacity:.5}to{opacity:1}}
+.pitch .playhead .ph-badge{display:none;position:absolute;left:6px;top:2px;padding:1px 4px 2px;background:#4ef0d6;color:#03221f;border:2px solid #04161c;font-family:var(--font);font-size:9.5px;font-weight:700;line-height:1.1;letter-spacing:0;white-space:nowrap;box-shadow:1px 1px 0 #04161c}
+.pitch .playhead .ph-badge.on{display:block}
 
 .qbtns{display:flex;gap:6px;margin-bottom:8px}
 .qbtns .btn{flex:1 1 auto;min-width:0;padding:8px 4px;font-size:11.5px;min-height:38px;white-space:nowrap;box-shadow:inset 0 2px 0 rgba(255,255,255,.1),inset 0 -2px 0 rgba(0,0,0,.3),0 3px 0 var(--shadow)}
@@ -630,11 +628,6 @@ input[type=range]::-moz-range-progress{height:14px;background:var(--r-thumb)}
   <div class="rec-info" id="recInfo"></div>
 
   <div class="mic-panel" id="micPanel">
-    <div class="mic-top">
-      <span class="mic-dot" aria-hidden="true"></span>
-      <div class="mic-status" id="micStatus">마이크 연결 전</div>
-      <button class="btn ghost sm" id="btnMicWarm" type="button">마이크 허용</button>
-    </div>
     <div class="mic-mode">
       <span class="lm">녹음 방식</span>
       <div class="seg" role="group" aria-label="녹음 방식">
@@ -656,7 +649,7 @@ input[type=range]::-moz-range-progress{height:14px;background:var(--r-thumb)}
 
   <details class="tip">
     <summary>마이크가 안 열릴 때</summary>
-    <div class="body">위의 <b>마이크 허용</b>을 눌러 주세요. 계속 안 되면 각 파트의 <b>파일 올리기</b>로 녹음 파일을 올리거나, <b>완성 영상 보기</b>로 바로 MV를 만들 수 있어요.</div>
+    <div class="body">녹음 버튼을 처음 누르면 브라우저가 <b>마이크 권한</b>을 물어봐요. 실수로 막았다면 주소창의 자물쇠(ⓘ)에서 <b>마이크 허용</b>으로 바꿔 주세요. 계속 안 되면 각 파트의 <b>파일 올리기</b>로 녹음 파일을 올리거나, <b>완성 영상 보기</b>로 바로 MV를 만들 수 있어요.</div>
   </details>
 
   <div class="navbar"><div class="nav-inner">
@@ -2176,7 +2169,7 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
   /* ======================================================================
      RECORD SCREEN
      ====================================================================== */
-  let HL = { active: false, i: -1, clock: null, lastNote: -1 };
+  let HL = { active: false, i: -1, clock: null, lastNote: -1, countdown: false };
 
   function prepareRecordScreen() {
     const song = state.song;
@@ -2308,10 +2301,10 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
       let noteHtml = '';
       const beatSpan = ph.beats;
       ownerNotes.forEach((n, k) => {
-        const left = 8 + (n.b / beatSpan) * (100 - 16) * (beatSpan / (beatSpan + 0.6)) + 0.5;
-        const widthPct = Math.max(4.5, (n.d / beatSpan) * (100 - 16) * (beatSpan / (beatSpan + 0.6)) - 0.4);
+        // unified 0→beats axis (same mapping as .gl grid lines, .axis labels and .playhead)
+        const leftF = n.b / beatSpan, widthF = n.d / beatSpan;
         const topPct = 8 + (1 - (n.m - lo) / rng) * 52;
-        noteHtml += `<div class="note" data-k="${k}" style="left:${left.toFixed(2)}%;width:${widthPct.toFixed(2)}%;top:${topPct.toFixed(2)}%">${esc(n.syl)}</div>`;
+        noteHtml += `<div class="note" data-k="${k}" style="left:calc(8px + (100% - 16px) * ${leftF.toFixed(4)});width:calc((100% - 16px) * ${widthF.toFixed(4)} - 1px);top:${topPct.toFixed(2)}%">${esc(n.syl)}</div>`;
       });
       let gridHtml = '';
       for (let b = 1; b < ph.beats; b++) gridHtml += `<div class="gl${b % 4 === 0 ? ' beat4' : ''}" style="left:calc(8px + ${(b / beatSpan) * 100}% - ${(b / beatSpan) * 16}px)"></div>`;
@@ -2326,7 +2319,7 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
           <span class="qst" id="qst${i}">미녹음</span>
         </div>
         <div class="qlyrics" id="qly${i}">${lyricHtml}</div>
-        <div class="pitch" id="pitch${i}">${gridHtml}${noteHtml}<div class="axis"><span>0</span><span>2</span><span>4</span><span>6</span><span>${ph.beats}비트</span></div></div>
+        <div class="pitch" id="pitch${i}">${gridHtml}${noteHtml}<div class="axis"><span>0</span><span>2</span><span>4</span><span>6</span><span>${ph.beats}비트</span></div><div class="playhead" aria-hidden="true"><span class="ph-badge"></span></div></div>
         <div class="qbtns">
           <button class="btn soft sm" id="btnGuide${i}" type="button">${track === 0 ? '🎧 원음 가이드' : '🎧 화음 가이드'}</button>
           <button class="btn ghost sm" id="btnPlay${i}" type="button">${track === 0 ? '🔊 내 멜로디' : '🔊 내 화음'}</button>
@@ -2425,20 +2418,56 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     stopHighlight();
     PV.i = -1; PV.btn = null;
   }
-  function startHighlight(i, clockFn) {
-    HL.active = true; HL.i = i; HL.clock = clockFn; HL.lastNote = -1;
+  function startHighlight(i, clockFn, countdown) {
+    HL.active = true; HL.i = i; HL.clock = clockFn; HL.lastNote = -1; HL.countdown = !!countdown;
+  }
+  function resetPlayhead(p) {
+    if (!p) return;
+    p.className = 'playhead';
+    const b = p.querySelector('.ph-badge');
+    if (b) { b.className = 'ph-badge'; b.textContent = ''; }
   }
   function stopHighlight() {
     if (HL.i >= 0) {
       const c = $('qcard' + HL.i);
-      if (c) { c.querySelectorAll('.syl.on,.note.on').forEach((e) => e.classList.remove('on')); }
+      if (c) {
+        c.querySelectorAll('.syl.on,.note.on').forEach((e) => e.classList.remove('on'));
+        c.querySelectorAll('.playhead').forEach(resetPlayhead);
+      }
     }
-    HL.active = false; HL.i = -1; HL.clock = null; HL.lastNote = -1;
+    HL.active = false; HL.i = -1; HL.clock = null; HL.lastNote = -1; HL.countdown = false;
+  }
+  // Timing playhead on the lyric pitch chart: parked at 0 with a countdown badge during the
+  // lead-in (beat < 0), then sweeps 0 → beats in exact sync with the phrase audio clock.
+  function updatePlayhead(card, ph, beat, countdown) {
+    const p = card.querySelector('.playhead'); if (!p) return;
+    const badge = p.querySelector('.ph-badge');
+    const beats = Math.max(0.5, ph.beats || 8);
+    let cls = '', frac = 0, txt = '';
+    if (beat < 0) {
+      frac = 0; cls = 'playhead show lead';
+      if (countdown) {
+        const left = -beat; // beats remaining until the first syllable
+        txt = left > 2 ? '준비' : (left > 1 ? '2' : '1');
+      }
+    } else if (beat <= beats + 0.12) {
+      frac = Math.min(1, beat / beats); cls = 'playhead show sing';
+      if (countdown && beat < 0.7) txt = '시작!';
+    }
+    if (!cls) { resetPlayhead(p); return; }
+    if (p.className !== cls) p.className = cls;
+    p.style.left = 'calc(8px + (100% - 16px) * ' + frac.toFixed(4) + ')';
+    if (badge) {
+      if (badge.textContent !== txt) badge.textContent = txt;
+      const bc = txt ? 'ph-badge on' : 'ph-badge';
+      if (badge.className !== bc) badge.className = bc;
+    }
   }
   function updateHighlight() {
     if (!HL.active) return;
     const song = state.song, ph = song.phrases[HL.i]; if (!ph) return;
     const beat = HL.clock();
+    const card = $('qcard' + HL.i);
     const notes = (state.track || 0) === 0 ? ph.melody : ph.harmony;
     let idx = -1;
     if (beat >= -0.05 && beat <= ph.beats + 0.2) {
@@ -2449,16 +2478,18 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     }
     if (idx !== HL.lastNote) {
       HL.lastNote = idx;
-      const card = $('qcard' + HL.i); if (!card) return;
-      card.querySelectorAll('.syl.on').forEach((e) => e.classList.remove('on'));
-      card.querySelectorAll('.note.on').forEach((e) => e.classList.remove('on'));
-      if (idx >= 0) {
-        const syl = card.querySelector('.syl[data-k="' + idx + '"]');
-        const nt = card.querySelector('.note[data-k="' + idx + '"]');
-        if (syl) syl.classList.add('on');
-        if (nt) nt.classList.add('on');
+      if (card) {
+        card.querySelectorAll('.syl.on').forEach((e) => e.classList.remove('on'));
+        card.querySelectorAll('.note.on').forEach((e) => e.classList.remove('on'));
+        if (idx >= 0) {
+          const syl = card.querySelector('.syl[data-k="' + idx + '"]');
+          const nt = card.querySelector('.note[data-k="' + idx + '"]');
+          if (syl) syl.classList.add('on');
+          if (nt) nt.classList.add('on');
+        }
       }
     }
+    if (card) updatePlayhead(card, ph, beat, HL.countdown);
   }
 
   // Harmony / melody guide rendered against the REAL sung line length (so the P2 예시 듣기
@@ -2972,7 +3003,7 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     $('recHud').classList.add('show');
     startHighlight(i, activeCue
       ? () => (ctx.currentTime - Rec.cueAt) / lineDur * ph.beats
-      : () => (ctx.currentTime - Rec.cueAt) / spb);
+      : () => (ctx.currentTime - Rec.cueAt) / spb, true);
     Rec.autoStop = setTimeout(() => { if (Rec.active) stopRecord(); }, (Rec.totalSec + 0.15) * 1000);
   }
 
@@ -3884,7 +3915,8 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     if (partPrev) partPrev.addEventListener('click', () => setStep(currentStep() - 1));
     if (partNext) partNext.addEventListener('click', () => setStep(currentStep() + 1));
     if (partDots) partDots.addEventListener('click', (ev) => { const b = ev.target.closest('.pdot'); if (b) setStep(+b.dataset.s); });
-    $('btnMicWarm').addEventListener('click', async () => {
+    const micWarmBtn = $('btnMicWarm');
+    if (micWarmBtn) micWarmBtn.addEventListener('click', async () => {
       const ctx = getCtx(); resumeCtx(ctx);
       if (Rec._micReq) return;
       try {
