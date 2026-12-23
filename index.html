@@ -344,11 +344,6 @@ input[type=range]::-moz-range-progress{height:14px;background:var(--r-thumb)}
 }
 .mix-row input[type=range]::-moz-range-progress{height:8px;background:var(--acc)}
 
-/* ---------- Checkbox (guide toggle) ---------- */
-input[type=checkbox]{-webkit-appearance:none;appearance:none;width:22px;height:22px;flex:0 0 auto;margin:0;border-radius:0;border:3px solid var(--frame);background:var(--bg-deep);cursor:pointer;display:inline-grid;place-items:center;box-shadow:2px 2px 0 var(--shadow),inset 0 0 0 2px var(--card-2)}
-input[type=checkbox]:checked{background-color:var(--red);border-color:#fff;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff6e0' d='M8 0h2v2H8zM6 2h2v2H6zM4 4h2v2H4zM2 6h2v2H2zM0 4h2v2H0z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center;background-size:14px 14px;box-shadow:2px 2px 0 var(--shadow),inset 0 0 0 2px var(--red-d)}
-input[type=checkbox]:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}
-
 /* ---------- Camera modal ---------- */
 .modal{position:fixed;inset:0;z-index:100;background:rgba(4,8,20,.92);display:none;align-items:center;justify-content:center;padding:16px}
 .modal.open{display:flex}
@@ -397,33 +392,26 @@ input[type=checkbox]:focus-visible{outline:2px solid var(--gold-hi);outline-offs
 .diag-banner.warn{background:#2a2312;border:3px solid var(--gold);color:#ffedc2}
 .diag-banner b{color:#fff;font-weight:700}
 
-.guide-box{margin:0 0 6px}
-.toggle-row{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:700;color:var(--ink);background:var(--card);border:3px solid var(--frame);border-radius:0;padding:7px 10px;cursor:pointer;box-shadow:3px 3px 0 var(--shadow);margin:0}
-.toggle-row .muted{color:var(--sub);font-weight:400}
-
-.part-nav{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 6px}
+/* ---------- 8-step recording sequence strip (P1 → P2 per lyric, horizontal scroll) ---------- */
+.part-nav{display:flex;align-items:center;gap:6px;margin:0 0 6px}
 .part-arrow{flex:0 0 auto;width:34px;height:34px;border-radius:0;border:3px solid var(--frame);background:var(--card-2);color:var(--ink);font-family:var(--font);font-size:20px;line-height:1;display:grid;place-items:center;padding:0 0 2px;box-shadow:3px 3px 0 var(--shadow)}
 .part-arrow:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--shadow)}
 .part-arrow:disabled{opacity:.3;box-shadow:none}
-.part-dots{display:flex;gap:6px}
-.pdot{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;width:54px;padding:4px 0 3px;border-radius:0;border:3px solid var(--frame);background:var(--card);color:var(--sub);font-family:var(--font);font-size:10.5px;font-weight:700;line-height:1.1;cursor:pointer;box-shadow:2px 2px 0 var(--shadow);transition:border-color .08s steps(1),background .08s steps(1)}
+.part-dots{flex:1 1 auto;min-width:0;display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 2px 4px}
+.part-dots::-webkit-scrollbar{display:none}
+.part-count{flex:0 0 auto;min-width:38px;text-align:center;font-family:var(--font);font-size:11px;font-weight:700;line-height:1.2;color:var(--gold-hi);background:var(--bg-deep);border:2px solid var(--frame);border-radius:0;padding:5px 4px;box-shadow:2px 2px 0 var(--shadow);font-variant-numeric:tabular-nums}
+.pdot{position:relative;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:2px;width:50px;padding:4px 0 3px;border-radius:0;border:3px solid var(--frame);background:var(--card);color:var(--sub);font-family:var(--font);font-size:10.5px;font-weight:700;line-height:1.1;cursor:pointer;box-shadow:2px 2px 0 var(--shadow);transition:border-color .08s steps(1),background .08s steps(1)}
 .pdot.other::after{content:"";position:absolute;top:3px;right:4px;width:6px;height:6px;border-radius:0;background:var(--green-ink);box-shadow:1px 1px 0 var(--shadow)}
 .pdot.owner1.other::after{background:var(--red-ink)}
 .pdot .pd-n{display:inline-flex;width:22px;height:22px;border-radius:0;border:2px solid var(--frame-dim);align-items:center;justify-content:center;background:var(--bg-deep);color:var(--sub);font-family:var(--font);font-size:12px;font-weight:700}
+.pdot .pd-t{white-space:nowrap}
 .pdot.owner0.on{border-color:var(--sel);background:var(--red-soft);color:var(--red-ink);box-shadow:2px 2px 0 var(--shadow),inset 0 0 0 2px var(--red-d)}
 .pdot.owner0.on .pd-n{background:var(--red);border-color:#fff;color:#fff}
 .pdot.owner1.on{border-color:#2f8a66;background:var(--green-soft);color:var(--green-ink);box-shadow:2px 2px 0 var(--shadow),inset 0 0 0 2px var(--green-d)}
 .pdot.owner1.on .pd-n{background:var(--green);border-color:#fff;color:#fff}
 .pdot.done:not(.on) .pd-n{background:var(--frame);border-color:var(--sub);color:var(--ink)}
-
-/* ---------- Duet track switch (P1 melody / P2 harmony) ---------- */
-.track-bar{margin:0 0 6px}
-.track-seg{padding:3px}
-.track-seg .seg-btn{min-height:36px;padding:7px 6px;font-size:13px;display:flex;align-items:center;justify-content:center;gap:5px}
-.track-seg .tcnt{font-size:11px;font-weight:700;padding:1px 5px;border-radius:0;background:rgba(0,0,0,.32);color:var(--ink);line-height:1.4;border:1px solid rgba(255,246,224,.18)}
-#trackP1.on{background:var(--red);color:#fff}
-#trackP2.on{background:var(--green);color:#fff;border-color:#fff;text-shadow:1px 1px 0 var(--green-d);box-shadow:inset 0 2px 0 rgba(190,255,220,.24),inset 0 -2px 0 rgba(10,40,28,.55),0 2px 0 var(--green-d)}
-#trackP1.on .tcnt,#trackP2.on .tcnt{background:rgba(0,0,0,.24);color:#fff}
+.pdot.done:not(.on) .pd-t{color:var(--gold-hi)}
+.pdot.other{/* pair status dot kept */}
 
 .qcard{display:none;--acc:var(--red);--acc-ink:var(--red-ink);--acc-soft:var(--red-soft);--acc-edge:var(--red-d);background:var(--card);border:3px solid var(--frame);border-radius:0;padding:11px 12px 12px;box-shadow:4px 4px 0 var(--shadow);margin-bottom:10px}
 .qcard.owner1{--acc:var(--green);--acc-ink:var(--green-ink);--acc-soft:var(--green-soft);--acc-edge:var(--green-d);border-color:#2f6b55;box-shadow:4px 4px 0 var(--green-d)}
@@ -504,7 +492,8 @@ input[type=checkbox]:focus-visible{outline:2px solid var(--gold-hi);outline-offs
 .mix-row{display:flex;align-items:center;gap:10px;font-size:12.5px;font-weight:700;color:var(--ink)}
 .mix-row .lab{width:96px;flex:0 0 auto;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mix-row .dot{width:10px;height:10px;border-radius:0;border:2px solid #0a1226;flex:0 0 auto;background:var(--acc)}
-.mix-row input[type=range]{flex:1;min-width:0}
+.mix-row input[type=range]{flex:1;min-width:0;height:40px}
+.mix-row input[type=range]:disabled{cursor:default}
 .mix-row .val{width:40px;flex:0 0 auto;text-align:right;color:var(--gold-hi);font-variant-numeric:tabular-nums;font-size:12px;font-weight:700}
 .mix-row.dim{opacity:.35}
 .sync-wrap{border-top:2px dashed var(--frame-dim);margin-top:2px;padding-top:2px}
@@ -635,7 +624,7 @@ input[type=checkbox]:focus-visible{outline:2px solid var(--gold-hi);outline-offs
   </div>
   <div class="page-head">
     <h2 class="sec-title">화음 녹음</h2>
-    <p class="sec-sub">둘이 같은 가사를 · P1은 멜로디, P2는 화음으로 · 4파트</p>
+    <p class="sec-sub">둘이 같은 가사를 · P1은 멜로디, P2는 화음으로 · 총 8단계</p>
   </div>
 
   <div class="rec-info" id="recInfo"></div>
@@ -656,24 +645,11 @@ input[type=checkbox]:focus-visible{outline:2px solid var(--gold-hi);outline-offs
   </div>
   <div class="diag-banner" id="micDiag"></div>
 
-  <div class="track-bar">
-    <div class="seg track-seg" role="group" aria-label="녹음 트랙">
-      <button type="button" class="seg-btn on" id="trackP1" aria-pressed="true">🎤 P1 멜로디 <span class="tcnt" id="tcntP1">0/4</span></button>
-      <button type="button" class="seg-btn" id="trackP2" aria-pressed="false">🎶 P2 화음 <span class="tcnt" id="tcntP2">0/4</span></button>
-    </div>
-  </div>
-
-  <div class="guide-box">
-    <label class="toggle-row">
-      <input type="checkbox" id="guideToggle" checked>
-      <span>반주 듣고 녹음하기 <span class="muted">· 이어폰을 끼면 더 깔끔해요</span></span>
-    </label>
-  </div>
-
-  <div class="part-nav" id="partNav" aria-label="파트 선택">
-    <button type="button" class="part-arrow" id="btnPartPrev" aria-label="이전 파트">‹</button>
-    <div class="part-dots" id="partDots"></div>
-    <button type="button" class="part-arrow" id="btnPartNext" aria-label="다음 파트">›</button>
+  <div class="part-nav" id="partNav" aria-label="녹음 순서 8단계">
+    <button type="button" class="part-arrow" id="btnPartPrev" aria-label="이전 단계">‹</button>
+    <div class="part-dots" id="partDots" role="group" aria-label="녹음 단계"></div>
+    <button type="button" class="part-arrow" id="btnPartNext" aria-label="다음 단계">›</button>
+    <span class="part-count" id="partCount" aria-live="polite">1/8</span>
   </div>
 
   <div id="phraseList"></div>
@@ -2208,7 +2184,7 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     const info = $('recInfo');
     info.innerHTML =
       `<span class="chip gold">${song.emoji} ${esc(song.name)}</span>` +
-      `<span class="chip">4파트 × 2트랙 · 약 ${Math.round(song.totalSec)}초</span>`;
+      `<span class="chip">총 ${song.phrases.length * 2}단계 · 동시 화음 · 약 ${Math.round(song.totalSec)}초</span>`;
     buildPhraseList();
     refreshTrackUI();
     syncModeUI();
@@ -2235,46 +2211,82 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
 
   let recFocus = 0;
   const TRACK_LABELS = ['P1 멜로디', 'P2 화음'];
+  // Single 8-step duet sequence: step s = lyric floor(s/2) + track (s%2), so P1 → P2 alternate per lyric.
+  // Steps 2i and 2i+1 share lyric i (simultaneous duet) — clips still live in state.clips[track][lyric].
+  function totalSteps() { return state.song ? state.song.phrases.length * 2 : 0; }
+  function stepTrack(s) { return s % 2; }
+  function stepPhrase(s) { return Math.floor(s / 2); }
+  function currentStep() { return recFocus * 2 + (state.track || 0); }
+  let dotScrollStep = -1;
+  function buildPartDots() {
+    const dots = $('partDots'); if (!dots) return;
+    const n = totalSteps();
+    let h = '';
+    for (let s = 0; s < n; s++) {
+      const t = stepTrack(s);
+      h += `<button type="button" class="pdot owner${t}" data-s="${s}" aria-pressed="false"><span class="pd-n">${s + 1}</span><span class="pd-t">P${t + 1}</span></button>`;
+    }
+    dots.innerHTML = h;
+    dots.scrollLeft = 0;
+    dotScrollStep = -1;
+  }
+  function scrollActiveDotIntoView() {
+    const dots = $('partDots'); if (!dots) return;
+    const step = currentStep();
+    if (dotScrollStep === step) return;
+    dotScrollStep = step;
+    const on = dots.querySelector('.pdot.on'); if (!on) return;
+    const dr = dots.getBoundingClientRect(), br = on.getBoundingClientRect();
+    const delta = (br.left + br.width / 2) - (dr.left + dr.width / 2);
+    dots.scrollTo({ left: Math.max(0, dots.scrollLeft + delta), behavior: 'smooth' });
+  }
   function refreshPartDots() {
     const dots = $('partDots'); if (!dots) return;
-    const track = state.track || 0;
-    const mine = state.clips[track], other = state.clips[track === 0 ? 1 : 0];
-    dots.innerHTML = state.song.phrases.map((ph, i) => {
-      const done = !!mine[i];
-      const otherDone = !!other[i];
-      return `<button type="button" class="pdot owner${track}${i === recFocus ? ' on' : ''}${done ? ' done' : ''}${otherDone ? ' other' : ''}" data-i="${i}" aria-label="파트 ${i + 1} ${TRACK_LABELS[track]}" aria-pressed="${i === recFocus}"><span class="pd-n">${done ? '✓' : i + 1}</span><span class="pd-t">P${track + 1}</span></button>`;
-    }).join('');
+    const n = totalSteps();
+    if (dots.children.length !== n) buildPartDots();
+    const step = currentStep();
+    state.song.phrases.forEach((ph, i) => {
+      [0, 1].forEach((t) => {
+        const s = i * 2 + t;
+        const b = dots.querySelector('.pdot[data-s="' + s + '"]'); if (!b) return;
+        const done = !!(state.clips[t] && state.clips[t][i]);
+        const otherDone = !!(state.clips[t === 0 ? 1 : 0] && state.clips[t === 0 ? 1 : 0][i]);
+        b.className = 'pdot owner' + t + (s === step ? ' on' : '') + (done ? ' done' : '') + (otherDone ? ' other' : '');
+        b.setAttribute('aria-pressed', String(s === step));
+        b.setAttribute('aria-label', `${s + 1}단계 ${TRACK_LABELS[t]} · 가사 ${i + 1}`);
+        const tag = b.querySelector('.pd-t'); if (tag) tag.textContent = (done ? '✓' : '') + 'P' + (t + 1);
+      });
+    });
     const prev = $('btnPartPrev'), next = $('btnPartNext');
-    if (prev) prev.disabled = recFocus <= 0;
-    if (next) next.disabled = recFocus >= state.song.phrases.length - 1;
+    if (prev) prev.disabled = step <= 0;
+    if (next) next.disabled = step >= n - 1;
+    const cnt = $('partCount'); if (cnt) cnt.textContent = (step + 1) + '/' + n;
+    scrollActiveDotIntoView();
   }
   function refreshTrackUI() {
-    const p1 = $('trackP1'), p2 = $('trackP2');
-    if (p1) { p1.classList.toggle('on', state.track === 0); p1.setAttribute('aria-pressed', String(state.track === 0)); }
-    if (p2) { p2.classList.toggle('on', state.track === 1); p2.setAttribute('aria-pressed', String(state.track === 1)); }
-    const n1 = state.clips[0].filter(Boolean).length, n2 = state.clips[1].filter(Boolean).length;
-    const c1 = $('tcntP1'), c2 = $('tcntP2');
-    if (c1) c1.textContent = n1 + '/4';
-    if (c2) c2.textContent = n2 + '/4';
     refreshPartDots();
   }
-  function setTrack(t) {
-    if (Rec.active || Rec.pending) { toast('녹음 중에는 트랙을 바꿀 수 없어요', 1600); return; }
-    t = t === 1 ? 1 : 0;
-    if (t === state.track) return;
+  function setStep(s) {
+    const n = totalSteps();
+    const cur = currentStep();
+    if ((Rec.active || Rec.pending) && s !== cur) { toast('녹음 중에는 단계를 옮길 수 없어요', 1600); return; }
+    s = clamp(s, 0, n - 1);
+    if (s === cur) return;
     stopPreviews();
-    state.track = t;
-    buildPhraseList(true);
-    refreshTrackUI();
-    toast(t === 0 ? '🎤 P1 멜로디 트랙 — 같은 가사를 멜로디로 불러요' : '🎶 P2 화음 트랙 — 같은 가사를 화음으로 불러요', 1800);
+    const nt = stepTrack(s), ni = stepPhrase(s);
+    const trackChanged = nt !== (state.track || 0);
+    state.track = nt; recFocus = ni;
+    if (trackChanged) {
+      buildPhraseList(true);
+      toast(nt === 0 ? '🎤 P1 멜로디 — 같은 가사를 멜로디로 불러요' : '🎶 P2 화음 — 같은 가사를 화음으로 불러요', 1800);
+    } else {
+      state.song.phrases.forEach((ph, k) => { const c = $('qcard' + k); if (c) c.classList.toggle('focus', k === recFocus); });
+      refreshTrackUI();
+    }
   }
-  function setRecFocus(i) {
-    if ((Rec.active || Rec.pending) && i !== recFocus) { toast('녹음 중에는 파트를 옮길 수 없어요', 1600); return; }
-    if (i !== recFocus) stopPreviews();
-    recFocus = clamp(i, 0, state.song.phrases.length - 1);
-    state.song.phrases.forEach((ph, k) => { const c = $('qcard' + k); if (c) c.classList.toggle('focus', k === recFocus); });
-    refreshPartDots();
-  }
+  // Back-compat helpers for older QA hooks: both just pick the matching step in the 8-step strip.
+  function setTrack(t) { setStep(recFocus * 2 + (t === 1 ? 1 : 0)); }
+  function setRecFocus(i) { setStep(clamp(i, 0, state.song.phrases.length - 1) * 2 + (state.track || 0)); }
 
   function buildPhraseList(keepFocus) {
     const wrap = $('phraseList'); wrap.innerHTML = '';
@@ -2361,7 +2373,7 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
 
       refreshPhraseCard(i);
     });
-    setRecFocus(keepFocus ? recFocus : 0);
+    state.song.phrases.forEach((ph, k) => { const c = $('qcard' + k); if (c) c.classList.toggle('focus', k === recFocus); });
     refreshTrackUI();
   }
 
@@ -2895,22 +2907,21 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     // MR cue — AI-separated instrumental track (Music 100% / Vocal 0%), 0.30s pre-roll + 0.15s tail
     const bus = ctx.createGain(); bus.gain.value = 0.92; bus.connect(A.master);
     const nodes = [];
-    if ($('guideToggle').checked) {
-      if (ms) {
-        const gs = ctx.createBufferSource(); gs.buffer = ms.buf;
-        const gg = ctx.createGain();
-        gg.gain.setValueAtTime(0.0001, sliceAt);
-        gg.gain.linearRampToValueAtTime(0.95, sliceAt + SLICE_FADE);
-        gg.gain.setValueAtTime(0.95, sliceAt + Math.max(SLICE_FADE + 0.02, ms.dur - ms.tail));
-        gg.gain.linearRampToValueAtTime(0.0001, sliceAt + ms.dur);
-        gs.connect(gg); gg.connect(bus);
-        gs.start(sliceAt, ms.start, ms.dur + 0.02);
-        nodes.push(gs);
-      } else {
-        const bs = ctx.createBufferSource(); bs.buffer = R.backing; bs.connect(bus);
-        bs.start(sliceAt, ph.start * spb, phraseDur + 0.35);
-        nodes.push(bs);
-      }
+    // Backing-track guide is always on (the old "반주 듣고 녹음하기" toggle card was removed).
+    if (ms) {
+      const gs = ctx.createBufferSource(); gs.buffer = ms.buf;
+      const gg = ctx.createGain();
+      gg.gain.setValueAtTime(0.0001, sliceAt);
+      gg.gain.linearRampToValueAtTime(0.95, sliceAt + SLICE_FADE);
+      gg.gain.setValueAtTime(0.95, sliceAt + Math.max(SLICE_FADE + 0.02, ms.dur - ms.tail));
+      gg.gain.linearRampToValueAtTime(0.0001, sliceAt + ms.dur);
+      gs.connect(gg); gg.connect(bus);
+      gs.start(sliceAt, ms.start, ms.dur + 0.02);
+      nodes.push(gs);
+    } else {
+      const bs = ctx.createBufferSource(); bs.buffer = R.backing; bs.connect(bus);
+      bs.start(sliceAt, ph.start * spb, phraseDur + 0.35);
+      nodes.push(bs);
     }
     Rec.cueBus = bus; Rec.cueNodes = nodes;
 
@@ -3080,16 +3091,26 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     MV.bus = { master, mr, p1, p2, guide, voice };
   }
   function applyMixer() {
-    const b = MV.bus; if (!b) return;
     const mr = +$('mixMR').value / 100, a = +$('mixP1').value / 100, c = +$('mixP2').value / 100;
-    b.mr.gain.value = mr * 0.9;
-    b.p1.gain.value = a;
-    b.p2.gain.value = c;
-    b.guide.gain.value = 0.42;
+    // Update the visible values/progress FIRST, so the sliders respond even before the MV audio bus exists.
     $('valMR').textContent = $('mixMR').value + '%';
     $('valP1').textContent = $('mixP1').value + '%';
     $('valP2').textContent = $('mixP2').value + '%';
     ['mixMR', 'mixP1', 'mixP2'].forEach((id) => { const el = $(id); if (el) el.style.setProperty('--p', Math.round(el.value / 1.5) + '%'); });
+    const b = MV.bus; if (!b) return;
+    const ctx = A.ctx;
+    const setGain = (g, v) => {
+      if (!g) return;
+      try {
+        // setTargetAtTime applies live on Android Chrome Web Audio while the show is playing.
+        if (ctx && typeof g.gain.setTargetAtTime === 'function') g.gain.setTargetAtTime(v, ctx.currentTime, 0.015);
+        else g.gain.value = v;
+      } catch (e) { try { g.gain.value = v; } catch (e2) {} }
+    };
+    setGain(b.mr, mr * 0.9);
+    setGain(b.p1, a);
+    setGain(b.p2, c);
+    if (b.guide) setGain(b.guide, 0.42);
   }
   function stopShowSources() {
     MV.sources.forEach((s) => { try { s.stop(); } catch (e) {} });
@@ -3128,6 +3149,8 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     const r1 = document.querySelector('.mix-row.p1'), r2 = document.querySelector('.mix-row.p2');
     if (r1) r1.classList.toggle('dim', songMode);
     if (r2) r2.classList.toggle('dim', songMode);
+    // In song mode only 원곡 목소리 applies; P1/P2 mix sliders are disabled until mix mode.
+    ['mixP1', 'mixP2'].forEach((id) => { const el = $(id); if (el) { el.disabled = songMode; el.setAttribute('aria-disabled', String(songMode)); } });
     const hint = $('mvModeHint');
     if (hint) hint.textContent = songMode
       ? '원곡을 한 번에 재생하고, 노래 구간에 맞춰 자막이 흘러요.'
@@ -3815,12 +3838,9 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     $('btnRecPrev').addEventListener('click', () => go('selfie'));
     $('btnToMv').addEventListener('click', () => { enterMV(); });
     const partPrev = $('btnPartPrev'), partNext = $('btnPartNext'), partDots = $('partDots');
-    if (partPrev) partPrev.addEventListener('click', () => setRecFocus(recFocus - 1));
-    if (partNext) partNext.addEventListener('click', () => setRecFocus(recFocus + 1));
-    if (partDots) partDots.addEventListener('click', (ev) => { const b = ev.target.closest('.pdot'); if (b) setRecFocus(+b.dataset.i); });
-    const tr1 = $('trackP1'), tr2 = $('trackP2');
-    if (tr1) tr1.addEventListener('click', () => setTrack(0));
-    if (tr2) tr2.addEventListener('click', () => setTrack(1));
+    if (partPrev) partPrev.addEventListener('click', () => setStep(currentStep() - 1));
+    if (partNext) partNext.addEventListener('click', () => setStep(currentStep() + 1));
+    if (partDots) partDots.addEventListener('click', (ev) => { const b = ev.target.closest('.pdot'); if (b) setStep(+b.dataset.s); });
     $('btnMicWarm').addEventListener('click', async () => {
       const ctx = getCtx(); resumeCtx(ctx);
       if (isMicReady()) { toast('🎤 마이크는 이미 연결돼 있어요!'); return; }
@@ -3843,7 +3863,11 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     $('btnHome').addEventListener('click', () => { stopShow(); go('lobby'); });
     $('btnReplay').addEventListener('click', () => { getCtx(); resumeCtx(A.ctx); playShow(); });
     $('btnCapture').addEventListener('click', captureFrame);
-    ['mixMR', 'mixP1', 'mixP2'].forEach((id) => $(id).addEventListener('input', applyMixer));
+    ['mixMR', 'mixP1', 'mixP2'].forEach((id) => {
+      const el = $(id); if (!el) return;
+      el.addEventListener('input', applyMixer);
+      el.addEventListener('change', applyMixer);
+    });
     $('mvModeSong').addEventListener('click', () => { if (state.mvMode !== 'song') { setMvMode('song'); toast('🎵 실제 노래 + 자막 모드로 재생!', 1600); } });
     $('mvModeMix').addEventListener('click', () => { if (state.mvMode !== 'mix') { setMvMode('mix'); toast('🎙 내 녹음 화음 믹스 모드로 재생!', 1600); } });
     $('syncM').addEventListener('click', () => setSyncNudge(-0.5));
@@ -3902,7 +3926,7 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     const keys = ['stage', 'body1', 'body2'];
     await Promise.all(keys.map(async (k) => { try { IMG[k] = await loadImg(ASSETS[k]); } catch (e) { console.error('img fail', k); } }));
     // test hooks for QA
-    window.__karaoke = { state, P, MV, Rec, SONGS, ensureSong, playShow, drawTestFace, IMG, warmMic, releaseMic, renderFace, drawFacePreview, drawHeadStyle, applyCutout, vocalLineSlice, mrLineSlice, lineSlice, setRecMode, setGuideMode, isMicReady, VOCAL_CUES, getCueLineAt, getSongSect, setSyncNudge, setMvMode, getMvState, setRecFocus, setTrack, refreshTrackUI, playGuide, playRecorded, ensureLineGuide };
+    window.__karaoke = { state, P, MV, Rec, SONGS, ensureSong, playShow, drawTestFace, IMG, warmMic, releaseMic, renderFace, drawFacePreview, drawHeadStyle, applyCutout, vocalLineSlice, mrLineSlice, lineSlice, setRecMode, setGuideMode, isMicReady, VOCAL_CUES, getCueLineAt, getSongSect, setSyncNudge, setMvMode, getMvState, setRecFocus, setTrack, setStep, currentStep, totalSteps, refreshTrackUI, playGuide, playRecorded, ensureLineGuide };
   }
 
   // Snapshot of what the MV subtitle panel is showing right now (for QA + debugging).
