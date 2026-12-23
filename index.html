@@ -428,14 +428,16 @@ input[type=range]::-moz-range-progress{height:14px;background:var(--r-thumb)}
 .qcard.owner1 .pitch .note{border-color:#c9ffe2}
 .pitch .note.on{opacity:1;transform:translateY(-1px);box-shadow:0 0 0 2px #fff6e0,2px 2px 0 var(--shadow);z-index:2}
 .pitch .axis{position:absolute;left:8px;right:8px;bottom:3px;display:flex;justify-content:space-between;font-size:9.5px;font-weight:700;color:var(--muted);pointer-events:none}
-/* recording / playback timing playhead — bright cyan pixel line sweeping 0 → 8비트 */
-.pitch .playhead{position:absolute;top:0;bottom:0;left:8px;width:3px;transform:translateX(-50%);background:#4ef0d6;box-shadow:0 0 0 1px #04161c,0 0 8px rgba(78,240,214,.85),2px 0 0 rgba(78,240,214,.3);z-index:6;pointer-events:none;opacity:0}
-.pitch .playhead::before{content:"";position:absolute;left:50%;top:0;width:9px;height:7px;transform:translateX(-50%);background:#eafffb;border:1px solid #04161c;box-shadow:0 0 6px rgba(78,240,214,.9)}
+/* recording / playback timing playhead — warm Christmas gold pixel line sweeping 0 → 8비트
+   (P1 red card → red badge · P2 green card → Christmas green badge; no mint/cyan anywhere) */
+.pitch .playhead{position:absolute;top:0;bottom:0;left:8px;width:3px;transform:translateX(-50%);background:#ffe28a;box-shadow:0 0 0 1px #2a1214,0 0 8px rgba(255,226,138,.7),2px 0 0 rgba(255,226,138,.28);z-index:6;pointer-events:none;opacity:0}
+.pitch .playhead::before{content:"";position:absolute;left:50%;top:0;width:9px;height:7px;transform:translateX(-50%);background:#fff6e0;border:1px solid #2a1214;box-shadow:0 0 6px rgba(255,226,138,.8)}
 .pitch .playhead.show{opacity:1}
 .pitch .playhead.lead{animation:phLeadPulse .44s steps(1) infinite alternate}
 @keyframes phLeadPulse{from{opacity:.5}to{opacity:1}}
-.pitch .playhead .ph-badge{display:none;position:absolute;left:6px;top:2px;padding:1px 4px 2px;background:#4ef0d6;color:#03221f;border:2px solid #04161c;font-family:var(--font);font-size:9.5px;font-weight:700;line-height:1.1;letter-spacing:0;white-space:nowrap;box-shadow:1px 1px 0 #04161c}
+.pitch .playhead .ph-badge{display:none;position:absolute;left:6px;top:2px;padding:1px 4px 2px;background:#e2555c;color:#fff6e0;border:2px solid #fff6e0;font-family:var(--font);font-size:9.5px;font-weight:700;line-height:1.1;letter-spacing:0;white-space:nowrap;box-shadow:1px 1px 0 #3a0d12;text-shadow:1px 1px 0 #7a1a20}
 .pitch .playhead .ph-badge.on{display:block}
+.qcard.owner1 .pitch .playhead .ph-badge{background:#246b4e;color:#fff6e0;border-color:#fff6e0;box-shadow:1px 1px 0 #0b2318;text-shadow:1px 1px 0 #0e2e20}
 
 .qbtns{display:flex;gap:6px;margin-bottom:8px}
 .qbtns .btn{flex:1 1 auto;min-width:0;padding:8px 4px;font-size:11.5px;min-height:38px;white-space:nowrap;box-shadow:inset 0 2px 0 rgba(255,255,255,.1),inset 0 -2px 0 rgba(0,0,0,.3),0 3px 0 var(--shadow)}
@@ -2169,7 +2171,7 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
   /* ======================================================================
      RECORD SCREEN
      ====================================================================== */
-  let HL = { active: false, i: -1, clock: null, lastNote: -1, countdown: false };
+  let HL = { active: false, i: -1, clock: null, lastNote: -1, countdown: false, secClock: null };
 
   function prepareRecordScreen() {
     const song = state.song;
@@ -2418,8 +2420,10 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     stopHighlight();
     PV.i = -1; PV.btn = null;
   }
-  function startHighlight(i, clockFn, countdown) {
-    HL.active = true; HL.i = i; HL.clock = clockFn; HL.lastNote = -1; HL.countdown = !!countdown;
+  // clockFn → chart beat (beat 0 = first syllable, beat `beats` = end of line); secClock → seconds
+  // relative to the first syllable on the SAME audio clock (drives the count-in badge).
+  function startHighlight(i, clockFn, countdown, secClock) {
+    HL.active = true; HL.i = i; HL.clock = clockFn; HL.lastNote = -1; HL.countdown = !!countdown; HL.secClock = secClock || null;
   }
   function resetPlayhead(p) {
     if (!p) return;
@@ -2435,24 +2439,30 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
         c.querySelectorAll('.playhead').forEach(resetPlayhead);
       }
     }
-    HL.active = false; HL.i = -1; HL.clock = null; HL.lastNote = -1; HL.countdown = false;
+    HL.active = false; HL.i = -1; HL.clock = null; HL.lastNote = -1; HL.countdown = false; HL.secClock = null;
   }
   // Timing playhead on the lyric pitch chart: parked at 0 with a countdown badge during the
-  // lead-in (beat < 0), then sweeps 0 → beats in exact sync with the phrase audio clock.
-  function updatePlayhead(card, ph, beat, countdown) {
+  // lead-in, then sweeps 0 → beats in exact sync with the phrase audio clock.
+  // `rel` = seconds on the audio clock relative to the first syllable (cueAt), `spb` = seconds
+  // per beat. The badge is driven by the SAME clock as the count-in beeps, NOT chart beats:
+  //   '2' at [cueAt − 2·spb, cueAt − spb) · '1' at [cueAt − spb, cueAt) · '시작!' at [cueAt, cueAt + 0.35s)
+  const PH_GO_SEC = 0.35;
+  function updatePlayhead(card, ph, beat, countdown, rel, spb) {
     const p = card.querySelector('.playhead'); if (!p) return;
     const badge = p.querySelector('.ph-badge');
     const beats = Math.max(0.5, ph.beats || 8);
     let cls = '', frac = 0, txt = '';
     if (beat < 0) {
       frac = 0; cls = 'playhead show lead';
-      if (countdown) {
-        const left = -beat; // beats remaining until the first syllable
-        txt = left > 2 ? '준비' : (left > 1 ? '2' : '1');
-      }
     } else if (beat <= beats + 0.12) {
       frac = Math.min(1, beat / beats); cls = 'playhead show sing';
-      if (countdown && beat < 0.7) txt = '시작!';
+    }
+    if (countdown && rel != null && spb > 0) {
+      if (rel < 0) {
+        txt = rel >= -spb ? '1' : (rel >= -2 * spb ? '2' : '');
+      } else if (rel < PH_GO_SEC) {
+        txt = '시작!';
+      }
     }
     if (!cls) { resetPlayhead(p); return; }
     if (p.className !== cls) p.className = cls;
@@ -2489,7 +2499,8 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
         }
       }
     }
-    if (card) updatePlayhead(card, ph, beat, HL.countdown);
+    const rel = HL.secClock ? HL.secClock() : null;
+    if (card) updatePlayhead(card, ph, beat, HL.countdown, rel, song.secPerBeat);
   }
 
   // Harmony / melody guide rendered against the REAL sung line length (so the P2 예시 듣기
@@ -2618,7 +2629,7 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
   const Rec = {
     active: false, pending: false, phraseIdx: -1, track: 0, recorder: null, chunks: [],
     stream: null, micSrc: null, analyser: null, cueNodes: [], cueBus: null,
-    cueAt: 0, sliceAt: 0, clipOffset: 0, clipPre: 0, totalSec: 0, perfStart: 0, autoStop: 0, levels: new Array(28).fill(0), recStartCtxT: 0,
+    cueAt: 0, leadStart: 0, sliceAt: 0, beeps: [], clipOffset: 0, clipPre: 0, totalSec: 0, perfStart: 0, autoStop: 0, levels: new Array(28).fill(0), recStartCtxT: 0,
     mode: 'hold', holding: false, micState: 'idle', micErr: null, micLabel: '', _micReq: null, skipNext: false, micGranted: false
   };
   function currentMicTrack() {
@@ -2955,17 +2966,21 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
 
     const vs = vocalLineSlice(song, i);
     const ms = mrLineSlice(song, i);
-    // 2-beat count-in lead-in, then the MR slice begins 0.30s BEFORE the first syllable
-    // (pre-roll — the first note/breath is not clipped) and the sung line starts `pre` later.
-    const leadInBeats = 2, leadInSec = leadInBeats * spb;
-    const cueAt = ctx.currentTime + 0.05;
+    // ONE audio clock (ctx.currentTime) anchors the whole count-in → line:
+    //   leadStart = cueAt − 2·spb   (count-in starts: beep '2' / badge '2')
+    //   cueAt                        (first syllable: beep '1' just ended, badge '시작!', playhead leaves 0)
+    //   mrStart   = cueAt − pre      (MR slice pre-roll: first syllable of the slice hits exactly at cueAt)
+    const leadInBeats = 2;
+    const leadStart = ctx.currentTime + 0.06;
+    const cueAt = leadStart + leadInBeats * spb;   // first syllable — single reference for beeps, badge, MR, playhead
     rec.__startCtx = ctx.currentTime;
     const activeCue = ms || vs;
-    const sliceAt = cueAt + leadInSec;
     const pre = activeCue ? activeCue.pre : 0;
-    Rec.sliceAt = sliceAt;
-    Rec.cueAt = sliceAt + pre;             // first syllable — highlight and REC! begin here
-    Rec.clipOffset = sliceAt - rec.__startCtx;
+    const mrStart = cueAt - pre;                   // 0.30s pre-roll so the first syllable is never clipped
+    Rec.leadStart = leadStart;
+    Rec.cueAt = cueAt;
+    Rec.sliceAt = mrStart;
+    Rec.clipOffset = mrStart - rec.__startCtx;
     Rec.clipPre = pre;
     rec.__clipOffset = Rec.clipOffset; rec.__clipPre = pre;
     const phraseDur = activeCue ? activeCue.dur : ph.beats * spb;
@@ -2973,8 +2988,13 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     Rec.totalSec = Rec.clipOffset + phraseDur + 0.25;
     Rec.perfStart = performance.now(); Rec.recStartCtxT = rec.__startCtx;
 
-    // count-in ticks
-    for (let k = 0; k < leadInBeats; k++) beep(ctx, A.master, cueAt + k * spb, k === 0 ? 880 : 1175, 0.05, 0.22);
+    // count-in ticks on the same clock as the badge: beep '2' at cueAt − 2·spb, beep '1' at cueAt − spb
+    Rec.beeps = [];
+    for (let k = 0; k < leadInBeats; k++) {
+      const bt = cueAt - (leadInBeats - k) * spb;
+      beep(ctx, A.master, bt, k === 0 ? 880 : 1175, 0.05, 0.22);
+      Rec.beeps.push({ label: k === 0 ? '2' : '1', t: bt, freq: k === 0 ? 880 : 1175, rel: bt - cueAt });
+    }
     // MR cue — AI-separated instrumental track (Music 100% / Vocal 0%), 0.30s pre-roll + 0.15s tail
     const bus = ctx.createGain(); bus.gain.value = 0.92; bus.connect(A.master);
     const nodes = [];
@@ -2982,16 +3002,16 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     if (ms) {
       const gs = ctx.createBufferSource(); gs.buffer = ms.buf;
       const gg = ctx.createGain();
-      gg.gain.setValueAtTime(0.0001, sliceAt);
-      gg.gain.linearRampToValueAtTime(0.95, sliceAt + SLICE_FADE);
-      gg.gain.setValueAtTime(0.95, sliceAt + Math.max(SLICE_FADE + 0.02, ms.dur - ms.tail));
-      gg.gain.linearRampToValueAtTime(0.0001, sliceAt + ms.dur);
+      gg.gain.setValueAtTime(0.0001, mrStart);
+      gg.gain.linearRampToValueAtTime(0.95, mrStart + SLICE_FADE);
+      gg.gain.setValueAtTime(0.95, mrStart + Math.max(SLICE_FADE + 0.02, ms.dur - ms.tail));
+      gg.gain.linearRampToValueAtTime(0.0001, mrStart + ms.dur);
       gs.connect(gg); gg.connect(bus);
-      gs.start(sliceAt, ms.start, ms.dur + 0.02);
+      gs.start(mrStart, ms.start, ms.dur + 0.02);
       nodes.push(gs);
     } else {
       const bs = ctx.createBufferSource(); bs.buffer = R.backing; bs.connect(bus);
-      bs.start(sliceAt, ph.start * spb, phraseDur + 0.35);
+      bs.start(mrStart, ph.start * spb, phraseDur + 0.35);
       nodes.push(bs);
     }
     Rec.cueBus = bus; Rec.cueNodes = nodes;
@@ -3003,7 +3023,8 @@ const ASSETS = {"stage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     $('recHud').classList.add('show');
     startHighlight(i, activeCue
       ? () => (ctx.currentTime - Rec.cueAt) / lineDur * ph.beats
-      : () => (ctx.currentTime - Rec.cueAt) / spb, true);
+      : () => (ctx.currentTime - Rec.cueAt) / spb, true,
+      () => ctx.currentTime - Rec.cueAt);
     Rec.autoStop = setTimeout(() => { if (Rec.active) stopRecord(); }, (Rec.totalSec + 0.15) * 1000);
   }
 
